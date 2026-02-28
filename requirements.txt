@@ -1,0 +1,11 @@
+# Core
+pypdf>=3.0.0          # PDF merging
+pandas>=2.0.0         # Excel / CSV merging
+openpyxl>=3.1.0       # Excel read/write (.xlsx)
+python-docx>=1.0.0    # Word document merging
+Pillow>=10.0.0        # Image (PNG/JPG) merging
+
+# Audio / Video (mov, mp4, mp3, wav) requires ffmpeg to be installed on your system:
+#   macOS:   brew install ffmpeg
+#   Ubuntu:  sudo apt install ffmpeg
+#   Windows: https://ffmpeg.org/download.html
