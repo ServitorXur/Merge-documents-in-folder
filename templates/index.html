@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>File Merger</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #fff;
+      color: #333;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      height: 260px;
+      overflow: hidden;
+    }
+
+    .hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hero-text {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .hero-text h1 { font-size: 32px; margin-bottom: 8px; }
+    .hero-text p  { font-size: 15px; opacity: 0.9; }
+
+    /* ── MAIN CONTENT ── */
+    .page { max-width: 680px; margin: 0 auto; padding: 30px 20px; }
+
+    /* ── STEP SECTIONS ── */
+    .step {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+      margin-bottom: 30px;
+      padding-bottom: 30px;
+      border-bottom: 1px solid #e5e5e5;
+    }
+
+    .step:last-of-type { border-bottom: none; }
+
+    .step img {
+      width: 110px;
+      height: 80px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid #ddd;
+    }
+
+    .step-body { flex: 1; }
+
+    .step-label {
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #888;
+      margin-bottom: 4px;
+    }
+
+    .step-body h2 {
+      font-size: 17px;
+      margin-bottom: 10px;
+    }
+
+    /* ── TYPE BUTTONS ── */
+    .type-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .type-btn {
+      padding: 5px 12px;
+      border: 1px solid #bbb;
+      background: #f5f5f5;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+
+    .type-btn:hover    { background: #e8e8e8; }
+    .type-btn.selected { background: #2c7be5; color: white; border-color: #2c7be5; }
+
+    /* ── FILE INPUT ── */
+    .drop-box {
+      border: 2px dashed #bbb;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      border-radius: 4px;
+      background: #fafafa;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .drop-box:hover { background: #f0f0f0; }
+
+    #file-input { display: none; }
+
+    .file-list { list-style: none; margin-top: 10px; font-size: 13px; }
+
+    .file-list li {
+      padding: 5px 0;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .file-list .size { color: #aaa; }
+
+    .rm {
+      border: none;
+      background: none;
+      color: #e00;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    /* ── MERGE BUTTON ── */
+    #merge-btn {
+      width: 100%;
+      padding: 13px;
+      background: #28a745;
+      color: white;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    #merge-btn:hover:not(:disabled) { background: #218838; }
+    #merge-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+    /* ── STATUS ── */
+    .msg {
+      margin-top: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      border-radius: 3px;
+      display: none;
+    }
+
+    .msg.info    { background: #e8f4fd; border: 1px solid #b8daff; color: #004085; display: block; }
+    .msg.success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; display: block; }
+    .msg.error   { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; display: block; }
+
+    #download-area {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #fff8e1;
+      border: 1px solid #ffd54f;
+      font-size: 14px;
+      border-radius: 3px;
+      display: none;
+    }
+
+    #download-area a { color: #2c7be5; font-weight: bold; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: #f5f5f5;
+      border-top: 1px solid #ddd;
+      text-align: center;
+      padding: 18px;
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hero with stock photo -->
+  <div class="hero">
+    <img src="https://picsum.photos/id/572/1400/400" alt="office desk with documents" />
+    <div class="hero-text">
+      <h1>File Merger</h1>
+      <p>Combine multiple files into one — PDF, Word, Excel, audio, video, and more</p>
+    </div>
+  </div>
+
+  <div class="page">
+
+    <!-- Step 1 -->
+    <div class="step">
+      <img src="https://picsum.photos/id/20/200/150" alt="choosing files" />
+      <div class="step-body">
+        <div class="step-label">Step 1</div>
+        <h2>Choose a file type</h2>
+        <div class="type-btns">
+          <button class="type-btn" data-type="pdf"   onclick="pick(this)">PDF</button>
+          <button class="type-btn" data-type="word"  onclick="pick(this)">Word</button>
+          <button class="type-btn" data-type="excel" onclick="pick(this)">Excel</button>
+          <button class="type-btn" data-type="csv"   onclick="pick(this)">CSV</button>
+          <button class="type-btn" data-type="txt"   onclick="pick(this)">TXT</button>
+          <button class="type-btn" data-type="mp3"   onclick="pick(this)">MP3</button>
+          <button class="type-btn" data-type="wav"   onclick="pick(this)">WAV</button>
+          <button class="type-btn" data-type="mp4"   onclick="pick(this)">MP4</button>
+          <button class="type-btn" data-type="mov"   onclick="pick(this)">MOV</button>
+          <button class="type-btn" data-type="png"   onclick="pick(this)">PNG</button>
+          <button class="type-btn" data-type="jpg"   onclick="pick(this)">JPG</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="step">
+      <img src="https://picsum.photos/id/367/200/150" alt="uploading files" />
+      <div class="step-body">
+        <div class="step-label">Step 2</div>
+        <h2>Add your files</h2>
+        <div class="drop-box" onclick="document.getElementById('file-input').click()">
+          Click to browse, or drag files here<br />
+          <span style="font-size:12px; color:#aaa;">(you need at least 2 files)</span>
+        </div>
+        <input type="file" id="file-input" multiple />
+        <ul class="file-list" id="file-list"></ul>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="step">
+      <img src="https://picsum.photos/id/3/200/150" alt="merging" />
+      <div class="step-body">
+        <div class="step-label">Step 3</div>
+        <h2>Merge and download</h2>
+        <button id="merge-btn" disabled onclick="doMerge()">Merge Files</button>
+        <div class="msg" id="msg"></div>
+        <div id="download-area">
+          ✅ Ready! <a id="dl-link" href="#">Download your merged file</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    File Merger Tool &mdash; supports PDF, Word, Excel, CSV, TXT, MP3, WAV, MP4, MOV, PNG, JPG<br />
+    Audio and video merging requires ffmpeg installed on the server.
+  </footer>
+
+  <script>
+    let selectedType = null;
+    let files = [];
+
+    function pick(btn) {
+      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedType = btn.dataset.type;
+      updateBtn();
+    }
+
+    const dropBox  = document.querySelector('.drop-box');
+    const fileInput = document.getElementById('file-input');
+
+    dropBox.addEventListener('dragover',  e => { e.preventDefault(); dropBox.style.background = '#eaf3ff'; });
+    dropBox.addEventListener('dragleave', ()  => { dropBox.style.background = '#fafafa'; });
+    dropBox.addEventListener('drop', e => {
+      e.preventDefault();
+      dropBox.style.background = '#fafafa';
+      addFiles([...e.dataTransfer.files]);
+    });
+
+    fileInput.addEventListener('change', () => {
+      addFiles([...fileInput.files]);
+      fileInput.value = '';
+    });
+
+    function addFiles(incoming) {
+      files = [...files, ...incoming];
+      renderList();
+      updateBtn();
+    }
+
+    function removeFile(i) {
+      files.splice(i, 1);
+      renderList();
+      updateBtn();
+    }
+
+    function renderList() {
+      const ul = document.getElementById('file-list');
+      ul.innerHTML = '';
+      files.forEach((f, i) => {
+        const li = document.createElement('li');
+        const kb = (f.size / 1024).toFixed(1);
+        li.innerHTML = `
+          <span>${i + 1}. ${f.name} <span class="size">(${kb} KB)</span></span>
+          <button class="rm" onclick="removeFile(${i})">remove</button>
+        `;
+        ul.appendChild(li);
+      });
+    }
+
+    function updateBtn() {
+      document.getElementById('merge-btn').disabled = !(selectedType && files.length >= 2);
+    }
+
+    function showMsg(text, type) {
+      const el = document.getElementById('msg');
+      el.textContent = text;
+      el.className = 'msg ' + type;
+    }
+
+    async function doMerge() {
+      if (!selectedType || files.length < 2) return;
+
+      const btn = document.getElementById('merge-btn');
+      btn.disabled = true;
+      btn.textContent = 'Merging...';
+      document.getElementById('download-area').style.display = 'none';
+      showMsg('Please wait, merging your files...', 'info');
+
+      const fd = new FormData();
+      fd.append('file_type', selectedType);
+      files.forEach(f => fd.append('files', f));
+
+      try {
+        const res = await fetch('/merge', { method: 'POST', body: fd });
+
+        if (!res.ok) {
+          const data = await res.json();
+          showMsg('Error: ' + data.error, 'error');
+        } else {
+          // Server streams the file directly — trigger a browser download from the blob
+          const blob = await res.blob();
+          const cd   = res.headers.get('Content-Disposition') || '';
+          const name = cd.match(/filename="?([^"]+)"?/)?.[1] || 'merged-file';
+          const url  = URL.createObjectURL(blob);
+          const a    = document.createElement('a');
+          a.href = url; a.download = name; a.click();
+          URL.revokeObjectURL(url);
+
+          showMsg('Done!', 'success');
+          document.getElementById('dl-link').href = url;
+          document.getElementById('download-area').style.display = 'block';
+        }
+      } catch (err) {
+        showMsg('Something went wrong: ' + err.message, 'error');
+      }
+
+      btn.textContent = 'Merge Files';
+      updateBtn();
+    }
+  </script>
+
+</body>
+</html>

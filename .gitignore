@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# Input/output folders — keep the dirs, ignore their contents
+input/*
+!input/.gitkeep
+output/*
+!output/.gitkeep
+
+# Env files
+.env
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db

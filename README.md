@@ -1,6 +1,6 @@
-# File Merger Utility
+# File Merger
 
-Merge multiple files of the same type into one — from the command line.
+Merges multiple files of the same type into one output file. Works with PDF, Word, Excel, CSV, TXT, images, and audio/video.
 
 ## Setup
 
@@ -8,40 +8,29 @@ Merge multiple files of the same type into one — from the command line.
 pip install -r requirements.txt
 ```
 
-For audio/video merging (MOV, MP4, MP3, WAV), also install **ffmpeg**:
-- macOS:   `brew install ffmpeg`
-- Ubuntu:  `sudo apt install ffmpeg`
-- Windows: https://ffmpeg.org/download.html
+For audio/video (MP3, WAV, MP4, MOV) you also need [ffmpeg](https://ffmpeg.org/download.html) installed.
 
-## Usage
+## Web UI
 
-1. Drop all files you want to merge into the **`input/`** folder.
-2. Run the script:
-   ```bash
-   python merger.py
-   ```
-3. Choose a file type when prompted.
-4. Your merged file appears in the **`output/`** folder.
+```bash
+python app.py
+```
 
-## Supported Types
+Open http://localhost:5000
 
-| Type  | Extensions         | Output              |
-|-------|--------------------|---------------------|
-| pdf   | .pdf               | merged.pdf          |
-| excel | .xlsx, .xls        | merged.xlsx         |
-| word  | .docx, .doc        | merged.docx         |
-| mov   | .mov               | merged.mov          |
-| mp4   | .mp4               | merged.mp4          |
-| mp3   | .mp3               | merged.mp3          |
-| wav   | .wav               | merged.wav          |
-| png   | .png               | merged.pdf          |
-| jpg   | .jpg, .jpeg        | merged.pdf          |
-| txt   | .txt               | merged.txt          |
-| csv   | .csv               | merged.csv          |
+## Command Line
 
-## Notes
+Put files in the `input/` folder, then run:
 
-- You need **at least 2 files** in the input folder to merge.
-- All files in the input folder must match the chosen type — mixed types will be rejected with a clear error.
-- Excel and CSV merges add a `_source_file` column so you know where each row came from.
-- Images (PNG/JPG) are merged into a single multi-page PDF.
+```bash
+python merger.py
+```
+
+The merged file will be in the `output/` folder.
+
+## Supported formats
+
+pdf, excel, word, mp3, wav, mp4, mov, png, jpg, txt, csv
+
+> PNG and JPG files get merged into a single multi-page PDF.
+> Excel and CSV merges add a `_source_file` column to track where each row came from.

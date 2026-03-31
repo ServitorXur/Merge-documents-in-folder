@@ -3,9 +3,6 @@ import sys
 import glob
 import shutil
 
-# ─────────────────────────────────────────────
-# Supported types and their extensions
-# ─────────────────────────────────────────────
 SUPPORTED_TYPES = {
     "pdf":   [".pdf"],
     "excel": [".xlsx", ".xls"],
@@ -24,28 +21,21 @@ INPUT_DIR  = os.path.join(os.path.dirname(__file__), "input")
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "output")
 
 
-# ─────────────────────────────────────────────
-# Helpers
-# ─────────────────────────────────────────────
-def get_files(extensions: list[str]) -> list[str]:
+def get_files(extensions):
     files = []
     for ext in extensions:
         files.extend(glob.glob(os.path.join(INPUT_DIR, f"*{ext}")))
     return sorted(files)
 
 
-def check_mixed_types(files: list[str], extensions: list[str]) -> bool:
-    """Return True if every file matches the expected extensions."""
+def check_mixed_types(files, extensions):
     for f in files:
         if os.path.splitext(f)[1].lower() not in extensions:
             return False
     return True
 
 
-# ─────────────────────────────────────────────
-# Merge functions
-# ─────────────────────────────────────────────
-def merge_pdf(files: list[str], output_path: str):
+def merge_pdf(files, output_path):
     from pypdf import PdfWriter, PdfReader
     writer = PdfWriter()
     for f in files:
@@ -56,7 +46,7 @@ def merge_pdf(files: list[str], output_path: str):
         writer.write(out)
 
 
-def merge_excel(files: list[str], output_path: str):
+def merge_excel(files, output_path):
     import pandas as pd
     frames = []
     for f in files:
@@ -67,7 +57,7 @@ def merge_excel(files: list[str], output_path: str):
     combined.to_excel(output_path, index=False)
 
 
-def merge_word(files: list[str], output_path: str):
+def merge_word(files, output_path):
     from docx import Document
     merged = Document()
     for i, f in enumerate(files):
@@ -79,8 +69,7 @@ def merge_word(files: list[str], output_path: str):
     merged.save(output_path)
 
 
-def merge_audio_video(files: list[str], output_path: str, file_type: str):
-    """Use ffmpeg concat demuxer for audio/video files."""
+def merge_audio_video(files, output_path, file_type):
     import tempfile, subprocess
     list_file = tempfile.mktemp(suffix=".txt")
     with open(list_file, "w") as lf:
@@ -93,13 +82,13 @@ def merge_audio_video(files: list[str], output_path: str, file_type: str):
         raise RuntimeError(f"ffmpeg error:\n{result.stderr}")
 
 
-def merge_images(files: list[str], output_path: str):
+def merge_images(files, output_path):
     from PIL import Image
     images = [Image.open(f).convert("RGB") for f in files]
     images[0].save(output_path, save_all=True, append_images=images[1:])
 
 
-def merge_text(files: list[str], output_path: str):
+def merge_text(files, output_path):
     with open(output_path, "w", encoding="utf-8") as out:
         for i, f in enumerate(files):
             out.write(f"{'='*60}\n")
@@ -111,7 +100,7 @@ def merge_text(files: list[str], output_path: str):
                 out.write("\n\n")
 
 
-def merge_csv(files: list[str], output_path: str):
+def merge_csv(files, output_path):
     import pandas as pd
     frames = []
     for f in files:
@@ -122,10 +111,7 @@ def merge_csv(files: list[str], output_path: str):
     combined.to_csv(output_path, index=False)
 
 
-# ─────────────────────────────────────────────
-# Dispatch table
-# ─────────────────────────────────────────────
-def dispatch_merge(file_type: str, files: list[str], output_path: str):
+def dispatch_merge(file_type, files, output_path):
     if file_type == "pdf":
         merge_pdf(files, output_path)
     elif file_type == "excel":
@@ -144,20 +130,16 @@ def dispatch_merge(file_type: str, files: list[str], output_path: str):
         merge_csv(files, output_path)
 
 
-def output_filename(file_type: str) -> str:
+def output_filename(file_type):
     extensions = {
         "pdf": "pdf", "excel": "xlsx", "word": "docx",
         "mov": "mov", "mp4": "mp4", "mp3": "mp3", "wav": "wav",
-        "png": "pdf",  # images merged into a multi-page PDF
-        "jpg": "pdf",
+        "png": "pdf", "jpg": "pdf",
         "txt": "txt", "csv": "csv",
     }
     return os.path.join(OUTPUT_DIR, f"merged.{extensions[file_type]}")
 
 
-# ─────────────────────────────────────────────
-# Main
-# ─────────────────────────────────────────────
 def main():
     os.makedirs(INPUT_DIR, exist_ok=True)
     os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -193,7 +175,6 @@ def main():
             print(f"    Please add files to: {INPUT_DIR}")
             continue
 
-        # Check all files match the chosen type
         mismatched = [f for f in files if os.path.splitext(f)[1].lower() not in extensions]
         if mismatched:
             print(f"\n  ✗ Mismatched file types found in input folder:")
