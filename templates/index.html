@@ -1,362 +1,396 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>File Merger</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>File Merger — merge and convert files</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --desk:    #D7DDE3;
+      --manila:  #EDCF8E;
+      --manila-d:#D9B566;
+      --paper:   #FFFDF8;
+      --ink:     #1E2633;
+      --muted:   #5D6878;
+      --pen:     #2346B0;
+      --error:   #A8261C;
+      --ok:      #1F6B45;
+      --display: "Bricolage Grotesque", system-ui, sans-serif;
+      --body:    "Public Sans", system-ui, sans-serif;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: Arial, sans-serif;
-      background: #fff;
-      color: #333;
+      font: 400 16px/1.55 var(--body);
+      color: var(--ink);
+      background: var(--desk);
+      min-height: 100vh;
     }
 
-    /* ── HERO ── */
-    .hero {
+    .wrap { max-width: 780px; margin: 0 auto; padding: 64px 24px 48px; }
+
+    :focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+
+    /* ── Intro ── */
+    header h1 {
+      font: 800 clamp(40px, 7vw, 68px)/0.98 var(--display);
+      letter-spacing: -0.03em;
+      max-width: 13ch;
+    }
+    header p { margin-top: 18px; max-width: 58ch; color: var(--muted); font-size: 17px; }
+
+    /* ── Folder ── */
+    .folder { margin-top: 48px; }
+
+    .tabs { display: flex; gap: 4px; padding-left: 20px; }
+
+    .tab {
+      font: 500 17px var(--display);
+      color: var(--ink);
+      background: var(--manila-d);
+      border: 0;
+      border-radius: 10px 10px 0 0;
+      padding: 10px 26px 8px;
+      cursor: pointer;
       position: relative;
-      height: 260px;
-      overflow: hidden;
+      top: 1px;
+    }
+    .tab[aria-selected="true"] { background: var(--manila); padding-top: 14px; margin-top: -4px; }
+
+    .folder-body {
+      background: var(--manila);
+      border-radius: 4px 14px 14px 14px;
+      padding: 28px;
+      box-shadow: 0 1px 0 var(--manila-d), 0 18px 40px -24px rgba(30, 38, 51, .45);
     }
 
-    .hero img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .sheet {
+      background: var(--paper);
+      border-radius: 3px;
+      padding: 28px;
+      box-shadow: 0 1px 2px rgba(30, 38, 51, .12);
+    }
+
+    .mode-hint { color: var(--muted); font-size: 15px; margin-bottom: 20px; max-width: 60ch; }
+
+    /* ── Drop zone ── */
+    .drop {
       display: block;
-    }
-
-    .hero-text {
-      position: absolute;
-      inset: 0;
-      background: rgba(0,0,0,0.45);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: white;
+      border: 2px dashed #B9C0CA;
+      border-radius: 6px;
+      padding: 34px 20px;
       text-align: center;
-      padding: 20px;
-    }
-
-    .hero-text h1 { font-size: 32px; margin-bottom: 8px; }
-    .hero-text p  { font-size: 15px; opacity: 0.9; }
-
-    /* ── MAIN CONTENT ── */
-    .page { max-width: 680px; margin: 0 auto; padding: 30px 20px; }
-
-    /* ── STEP SECTIONS ── */
-    .step {
-      display: flex;
-      gap: 18px;
-      align-items: flex-start;
-      margin-bottom: 30px;
-      padding-bottom: 30px;
-      border-bottom: 1px solid #e5e5e5;
-    }
-
-    .step:last-of-type { border-bottom: none; }
-
-    .step img {
-      width: 110px;
-      height: 80px;
-      object-fit: cover;
-      flex-shrink: 0;
-      border: 1px solid #ddd;
-    }
-
-    .step-body { flex: 1; }
-
-    .step-label {
-      font-size: 11px;
-      font-weight: bold;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #888;
-      margin-bottom: 4px;
-    }
-
-    .step-body h2 {
-      font-size: 17px;
-      margin-bottom: 10px;
-    }
-
-    /* ── TYPE BUTTONS ── */
-    .type-btns { display: flex; flex-wrap: wrap; gap: 6px; }
-
-    .type-btn {
-      padding: 5px 12px;
-      border: 1px solid #bbb;
-      background: #f5f5f5;
-      font-size: 13px;
       cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .drop:hover, .drop.over { border-color: var(--pen); background: #F2F5FC; }
+    .drop strong { font: 500 20px var(--display); display: block; }
+    .drop span { color: var(--muted); font-size: 14px; }
+    #file-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    #file-input:focus-visible + .drop { outline: 3px solid var(--pen); outline-offset: 2px; }
+
+    /* ── File stack ── */
+    .files { list-style: none; margin-top: 18px; }
+    .files li {
+      display: flex; align-items: center; gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid #ECE8DF;
+      font-size: 15px;
+    }
+    .files li:last-child { border-bottom: 0; }
+    .badge {
+      font: 600 11px var(--body);
+      letter-spacing: .04em;
+      min-width: 46px; text-align: center;
+      padding: 3px 6px;
       border-radius: 3px;
+      color: var(--paper);
+      background: var(--ink);
     }
-
-    .type-btn:hover    { background: #e8e8e8; }
-    .type-btn.selected { background: #2c7be5; color: white; border-color: #2c7be5; }
-
-    /* ── FILE INPUT ── */
-    .drop-box {
-      border: 2px dashed #bbb;
-      padding: 20px;
-      text-align: center;
-      cursor: pointer;
-      border-radius: 4px;
-      background: #fafafa;
-      font-size: 14px;
-      color: #666;
-    }
-
-    .drop-box:hover { background: #f0f0f0; }
-
-    #file-input { display: none; }
-
-    .file-list { list-style: none; margin-top: 10px; font-size: 13px; }
-
-    .file-list li {
-      padding: 5px 0;
-      border-bottom: 1px solid #f0f0f0;
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .file-list .size { color: #aaa; }
-
+    .badge.bad { background: var(--error); }
+    .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .size { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
     .rm {
-      border: none;
-      background: none;
-      color: #e00;
+      border: 0; background: none; cursor: pointer;
+      color: var(--muted); font-size: 20px; line-height: 1; padding: 2px 6px; border-radius: 3px;
+    }
+    .rm:hover { color: var(--error); }
+
+    /* ── Target picker ── */
+    .targets { margin-top: 22px; }
+    .targets legend { font: 500 17px var(--display); margin-bottom: 10px; }
+    .targets .none { color: var(--muted); font-size: 14px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip input { position: absolute; opacity: 0; }
+    .chip span {
+      display: inline-block;
+      padding: 6px 14px;
+      border: 1.5px solid #C7CDD6;
+      border-radius: 999px;
+      font-weight: 600; font-size: 14px;
       cursor: pointer;
-      font-size: 12px;
     }
+    .chip span:hover { border-color: var(--pen); }
+    .chip input:checked + span { background: var(--pen); border-color: var(--pen); color: #fff; }
+    .chip input:focus-visible + span { outline: 3px solid var(--pen); outline-offset: 2px; }
 
-    /* ── MERGE BUTTON ── */
-    #merge-btn {
-      width: 100%;
-      padding: 13px;
-      background: #28a745;
-      color: white;
-      border: none;
-      font-size: 16px;
+    /* ── Action ── */
+    .action { margin-top: 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    #go {
+      font: 500 18px var(--display);
+      background: var(--pen); color: #fff;
+      border: 0; border-radius: 6px;
+      padding: 13px 28px;
       cursor: pointer;
-      border-radius: 4px;
+    }
+    #go:hover:not(:disabled) { background: #1A3790; }
+    #go:disabled { background: #B9C0CA; cursor: not-allowed; }
+    #status { font-size: 15px; }
+    #status.error { color: var(--error); }
+    #status.ok { color: var(--ok); }
+
+    /* ── Reference sheet ── */
+    .reference { margin-top: 64px; }
+    .reference h2 { font: 800 30px/1.1 var(--display); letter-spacing: -0.02em; }
+    .reference > p { color: var(--muted); margin-top: 8px; max-width: 60ch; }
+    .groups { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 28px 36px; }
+    .groups h3 { font: 500 18px var(--display); padding-bottom: 6px; border-bottom: 2px solid var(--ink); margin-bottom: 8px; }
+    .groups dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
+    .groups dt { font-weight: 600; }
+    .groups dd { color: var(--muted); }
+
+    footer { margin-top: 64px; font-size: 13px; color: var(--muted); }
+
+    @media (max-width: 560px) {
+      .wrap { padding-top: 40px; }
+      .folder-body, .sheet { padding: 18px; }
+      .tab { padding-inline: 18px; }
     }
 
-    #merge-btn:hover:not(:disabled) { background: #218838; }
-    #merge-btn:disabled { background: #ccc; cursor: not-allowed; }
-
-    /* ── STATUS ── */
-    .msg {
-      margin-top: 12px;
-      padding: 10px 14px;
-      font-size: 13px;
-      border-radius: 3px;
-      display: none;
-    }
-
-    .msg.info    { background: #e8f4fd; border: 1px solid #b8daff; color: #004085; display: block; }
-    .msg.success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; display: block; }
-    .msg.error   { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; display: block; }
-
-    #download-area {
-      margin-top: 12px;
-      padding: 12px 14px;
-      background: #fff8e1;
-      border: 1px solid #ffd54f;
-      font-size: 14px;
-      border-radius: 3px;
-      display: none;
-    }
-
-    #download-area a { color: #2c7be5; font-weight: bold; }
-
-    /* ── FOOTER ── */
-    footer {
-      background: #f5f5f5;
-      border-top: 1px solid #ddd;
-      text-align: center;
-      padding: 18px;
-      font-size: 12px;
-      color: #aaa;
-      margin-top: 20px;
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
     }
   </style>
 </head>
 <body>
+  <main class="wrap">
+    <header>
+      <h1>Stack files together, or turn them into something else.</h1>
+      <p>Merge PDFs, Word documents, spreadsheets, images, audio and video into a single file, or convert between {{ conversions|length }} formats. Files are deleted from the server once your download starts.</p>
+    </header>
 
-  <!-- Hero with stock photo -->
-  <div class="hero">
-    <img src="https://picsum.photos/id/572/1400/400" alt="office desk with documents" />
-    <div class="hero-text">
-      <h1>File Merger</h1>
-      <p>Combine multiple files into one — PDF, Word, Excel, audio, video, and more</p>
-    </div>
-  </div>
+    <section class="folder" aria-label="File workspace">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-merge" aria-selected="true" aria-controls="panel">Merge</button>
+        <button class="tab" role="tab" id="tab-convert" aria-selected="false" aria-controls="panel">Convert</button>
+      </div>
+      <div class="folder-body">
+        <div class="sheet" id="panel" role="tabpanel" aria-labelledby="tab-merge">
+          <p class="mode-hint" id="hint"></p>
 
-  <div class="page">
+          <input type="file" id="file-input" multiple />
+          <label class="drop" for="file-input" id="drop">
+            <strong>Drop files here</strong>
+            <span>or click to choose them from your computer</span>
+          </label>
 
-    <!-- Step 1 -->
-    <div class="step">
-      <img src="https://picsum.photos/id/20/200/150" alt="choosing files" />
-      <div class="step-body">
-        <div class="step-label">Step 1</div>
-        <h2>Choose a file type</h2>
-        <div class="type-btns">
-          <button class="type-btn" data-type="pdf"   onclick="pick(this)">PDF</button>
-          <button class="type-btn" data-type="word"  onclick="pick(this)">Word</button>
-          <button class="type-btn" data-type="excel" onclick="pick(this)">Excel</button>
-          <button class="type-btn" data-type="csv"   onclick="pick(this)">CSV</button>
-          <button class="type-btn" data-type="txt"   onclick="pick(this)">TXT</button>
-          <button class="type-btn" data-type="mp3"   onclick="pick(this)">MP3</button>
-          <button class="type-btn" data-type="wav"   onclick="pick(this)">WAV</button>
-          <button class="type-btn" data-type="mp4"   onclick="pick(this)">MP4</button>
-          <button class="type-btn" data-type="mov"   onclick="pick(this)">MOV</button>
-          <button class="type-btn" data-type="png"   onclick="pick(this)">PNG</button>
-          <button class="type-btn" data-type="jpg"   onclick="pick(this)">JPG</button>
+          <ul class="files" id="files" aria-live="polite"></ul>
+
+          <fieldset class="targets" id="targets" hidden>
+            <legend>Convert to</legend>
+            <div class="chips" id="chips"></div>
+          </fieldset>
+
+          <div class="action">
+            <button id="go" disabled>Merge files</button>
+            <span id="status" role="status"></span>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Step 2 -->
-    <div class="step">
-      <img src="https://picsum.photos/id/367/200/150" alt="uploading files" />
-      <div class="step-body">
-        <div class="step-label">Step 2</div>
-        <h2>Add your files</h2>
-        <div class="drop-box" onclick="document.getElementById('file-input').click()">
-          Click to browse, or drag files here<br />
-          <span style="font-size:12px; color:#aaa;">(you need at least 2 files)</span>
+    <section class="reference">
+      <h2>What converts to what</h2>
+      <p>Merging works on {{ merge_exts|map('upper')|join(', ') }}. Images merge into one PDF, and spreadsheet rows keep a column naming the file they came from.</p>
+      <div class="groups">
+        {% for name, group in groups.items() %}
+        <div>
+          <h3>{{ name }}</h3>
+          <dl>
+            {% for src, targets in group.items() %}
+            <dt>{{ src|upper }}</dt><dd>{{ targets|map('upper')|join(', ') }}</dd>
+            {% endfor %}
+          </dl>
         </div>
-        <input type="file" id="file-input" multiple />
-        <ul class="file-list" id="file-list"></ul>
+        {% endfor %}
       </div>
-    </div>
+    </section>
 
-    <!-- Step 3 -->
-    <div class="step">
-      <img src="https://picsum.photos/id/3/200/150" alt="merging" />
-      <div class="step-body">
-        <div class="step-label">Step 3</div>
-        <h2>Merge and download</h2>
-        <button id="merge-btn" disabled onclick="doMerge()">Merge Files</button>
-        <div class="msg" id="msg"></div>
-        <div id="download-area">
-          ✅ Ready! <a id="dl-link" href="#">Download your merged file</a>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
-  <footer>
-    File Merger Tool &mdash; supports PDF, Word, Excel, CSV, TXT, MP3, WAV, MP4, MOV, PNG, JPG<br />
-    Audio and video merging requires ffmpeg installed on the server.
-  </footer>
+    <footer>Audio and video use ffmpeg. PDF to PNG gives you a zip with one image per page.</footer>
+  </main>
 
   <script>
-    let selectedType = null;
-    let files = [];
+    const CONVERSIONS = {{ conversions|tojson }};
+    const MERGEABLE = new Set({{ merge_exts|tojson }});
+    const ALIASES = { jpeg: "jpg", tif: "tiff" };
 
-    function pick(btn) {
-      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      selectedType = btn.dataset.type;
-      updateBtn();
+    const $ = id => document.getElementById(id);
+    const input = $("file-input"), drop = $("drop"), list = $("files"),
+          go = $("go"), status = $("status"), chips = $("chips"), targets = $("targets");
+
+    let mode = "merge";
+    let files = [];
+    let target = null;
+
+    const ext = f => f.name.split(".").pop().toLowerCase();
+    const convExt = f => ALIASES[ext(f)] || ext(f);
+    const size = b => b < 1048576 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1048576).toFixed(1)} MB`;
+
+    const HINTS = {
+      merge: "Add two or more files of the same format. They're joined in filename order.",
+      convert: "Add one or more files, then pick a format. Several files come back as a zip.",
+    };
+
+    function setStatus(text, kind = "") {
+      status.textContent = text;
+      status.className = kind;
     }
 
-    const dropBox  = document.querySelector('.drop-box');
-    const fileInput = document.getElementById('file-input');
+    function validFor(f) {
+      return mode === "merge" ? MERGEABLE.has(ext(f)) : convExt(f) in CONVERSIONS;
+    }
 
-    dropBox.addEventListener('dragover',  e => { e.preventDefault(); dropBox.style.background = '#eaf3ff'; });
-    dropBox.addEventListener('dragleave', ()  => { dropBox.style.background = '#fafafa'; });
-    dropBox.addEventListener('drop', e => {
-      e.preventDefault();
-      dropBox.style.background = '#fafafa';
-      addFiles([...e.dataTransfer.files]);
-    });
+    // Formats every added file can become
+    function commonTargets() {
+      if (!files.length || !files.every(validFor)) return [];
+      return files.map(f => CONVERSIONS[convExt(f)])
+                  .reduce((acc, t) => acc.filter(x => t.includes(x)));
+    }
 
-    fileInput.addEventListener('change', () => {
-      addFiles([...fileInput.files]);
-      fileInput.value = '';
-    });
+    function render() {
+      $("hint").textContent = HINTS[mode];
+      const shown = mode === "merge" ? [...files].sort((a, b) => a.name.localeCompare(b.name)) : files;
+
+      list.innerHTML = "";
+      shown.forEach(f => {
+        const li = document.createElement("li");
+        const badge = document.createElement("span");
+        badge.className = "badge" + (validFor(f) ? "" : " bad");
+        badge.textContent = ext(f).toUpperCase();
+        const name = document.createElement("span");
+        name.className = "fname";
+        name.textContent = f.name;
+        name.title = f.name;
+        const sz = document.createElement("span");
+        sz.className = "size";
+        sz.textContent = size(f.size);
+        const rm = document.createElement("button");
+        rm.className = "rm";
+        rm.textContent = "×";
+        rm.setAttribute("aria-label", `Remove ${f.name}`);
+        rm.onclick = () => { files = files.filter(x => x !== f); render(); };
+        li.append(badge, name, sz, rm);
+        list.appendChild(li);
+      });
+
+      const invalid = files.filter(f => !validFor(f));
+      const n = files.length;
+
+      if (mode === "merge") {
+        targets.hidden = true;
+        const exts = new Set(files.map(f => convExt(f)));
+        go.textContent = n >= 2 ? `Merge ${n} files` : "Merge files";
+        go.disabled = n < 2 || invalid.length > 0 || exts.size > 1;
+        if (invalid.length) setStatus(`${invalid[0].name} can't be merged. Remove it to continue.`, "error");
+        else if (exts.size > 1) setStatus("All files need the same format to merge. Remove the others to continue.", "error");
+        else setStatus("");
+      } else {
+        const options = commonTargets();
+        if (!options.includes(target)) target = null;
+        targets.hidden = n === 0;
+        chips.innerHTML = options.length ? "" : '<p class="none">These files don\'t share a format they can all be converted to.</p>';
+        options.forEach(t => {
+          const label = document.createElement("label");
+          label.className = "chip";
+          label.innerHTML = `<input type="radio" name="target" value="${t}" ${t === target ? "checked" : ""}><span>${t.toUpperCase()}</span>`;
+          label.querySelector("input").onchange = e => { target = e.target.value; render(); };
+          chips.appendChild(label);
+        });
+        go.textContent = target ? `Convert ${n > 1 ? n + " files" : "file"} to ${target.toUpperCase()}` : "Convert files";
+        go.disabled = !n || !target || invalid.length > 0;
+        setStatus(invalid.length ? `${invalid[0].name} isn't a format that can be converted. Remove it to continue.` : "",
+                  invalid.length ? "error" : "");
+      }
+    }
 
     function addFiles(incoming) {
       files = [...files, ...incoming];
-      renderList();
-      updateBtn();
+      render();
     }
 
-    function removeFile(i) {
-      files.splice(i, 1);
-      renderList();
-      updateBtn();
+    function selectTab(next) {
+      mode = next;
+      ["merge", "convert"].forEach(m => $("tab-" + m).setAttribute("aria-selected", m === mode));
+      $("panel").setAttribute("aria-labelledby", "tab-" + mode);
+      render();
     }
 
-    function renderList() {
-      const ul = document.getElementById('file-list');
-      ul.innerHTML = '';
-      files.forEach((f, i) => {
-        const li = document.createElement('li');
-        const kb = (f.size / 1024).toFixed(1);
-        li.innerHTML = `
-          <span>${i + 1}. ${f.name} <span class="size">(${kb} KB)</span></span>
-          <button class="rm" onclick="removeFile(${i})">remove</button>
-        `;
-        ul.appendChild(li);
-      });
-    }
+    $("tab-merge").onclick = () => selectTab("merge");
+    $("tab-convert").onclick = () => selectTab("convert");
+    document.querySelector(".tabs").addEventListener("keydown", e => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const next = mode === "merge" ? "convert" : "merge";
+      selectTab(next);
+      $("tab-" + next).focus();
+    });
 
-    function updateBtn() {
-      document.getElementById('merge-btn').disabled = !(selectedType && files.length >= 2);
-    }
+    input.onchange = () => { addFiles([...input.files]); input.value = ""; };
+    drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", e => {
+      e.preventDefault();
+      drop.classList.remove("over");
+      addFiles([...e.dataTransfer.files]);
+    });
 
-    function showMsg(text, type) {
-      const el = document.getElementById('msg');
-      el.textContent = text;
-      el.className = 'msg ' + type;
-    }
-
-    async function doMerge() {
-      if (!selectedType || files.length < 2) return;
-
-      const btn = document.getElementById('merge-btn');
-      btn.disabled = true;
-      btn.textContent = 'Merging...';
-      document.getElementById('download-area').style.display = 'none';
-      showMsg('Please wait, merging your files...', 'info');
+    go.onclick = async () => {
+      const label = go.textContent;
+      go.disabled = true;
+      go.textContent = mode === "merge" ? "Merging…" : "Converting…";
+      setStatus("");
 
       const fd = new FormData();
-      fd.append('file_type', selectedType);
-      files.forEach(f => fd.append('files', f));
+      files.forEach(f => fd.append("files", f));
+      if (mode === "convert") fd.append("target", target);
 
       try {
-        const res = await fetch('/merge', { method: 'POST', body: fd });
-
+        const res = await fetch("/" + mode, { method: "POST", body: fd });
         if (!res.ok) {
-          const data = await res.json();
-          showMsg('Error: ' + data.error, 'error');
+          const data = await res.json().catch(() => ({ error: `Server returned ${res.status}` }));
+          setStatus(data.error, "error");
         } else {
-          // Server streams the file directly — trigger a browser download from the blob
           const blob = await res.blob();
-          const cd   = res.headers.get('Content-Disposition') || '';
-          const name = cd.match(/filename="?([^"]+)"?/)?.[1] || 'merged-file';
-          const url  = URL.createObjectURL(blob);
-          const a    = document.createElement('a');
-          a.href = url; a.download = name; a.click();
-          URL.revokeObjectURL(url);
-
-          showMsg('Done!', 'success');
-          document.getElementById('dl-link').href = url;
-          document.getElementById('download-area').style.display = 'block';
+          const cd = res.headers.get("Content-Disposition") || "";
+          const name = cd.match(/filename="?([^";]+)"?/)?.[1] || "download";
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          setStatus(`Downloaded ${name}`, "ok");
         }
       } catch (err) {
-        showMsg('Something went wrong: ' + err.message, 'error');
+        setStatus("Couldn't reach the server. Check it's running and try again.", "error");
       }
+      go.textContent = label;
+      go.disabled = false;
+    };
 
-      btn.textContent = 'Merge Files';
-      updateBtn();
-    }
+    render();
   </script>
-
 </body>
 </html>

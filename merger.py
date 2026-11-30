@@ -11,9 +11,12 @@ SUPPORTED_TYPES = {
     "mp4":   [".mp4"],
     "mp3":   [".mp3"],
     "wav":   [".wav"],
+    "flac":  [".flac"],
     "png":   [".png"],
     "jpg":   [".jpg", ".jpeg"],
+    "webp":  [".webp"],
     "txt":   [".txt"],
+    "md":    [".md"],
     "csv":   [".csv"],
 }
 
@@ -120,24 +123,41 @@ def dispatch_merge(file_type, files, output_path):
         merge_word(files, output_path)
     elif file_type in ("mov", "mp4"):
         merge_audio_video(files, output_path, file_type)
-    elif file_type in ("mp3", "wav"):
+    elif file_type in ("mp3", "wav", "flac"):
         merge_audio_video(files, output_path, file_type)
-    elif file_type in ("png", "jpg"):
+    elif file_type in ("png", "jpg", "webp"):
         merge_images(files, output_path)
-    elif file_type == "txt":
+    elif file_type in ("txt", "md"):
         merge_text(files, output_path)
     elif file_type == "csv":
         merge_csv(files, output_path)
 
 
+OUTPUT_EXTS = {
+    "pdf": "pdf", "excel": "xlsx", "word": "docx",
+    "mov": "mov", "mp4": "mp4", "mp3": "mp3", "wav": "wav", "flac": "flac",
+    "png": "pdf", "jpg": "pdf", "webp": "pdf",
+    "txt": "txt", "md": "md", "csv": "csv",
+}
+
+
 def output_filename(file_type):
-    extensions = {
-        "pdf": "pdf", "excel": "xlsx", "word": "docx",
-        "mov": "mov", "mp4": "mp4", "mp3": "mp3", "wav": "wav",
-        "png": "pdf", "jpg": "pdf",
-        "txt": "txt", "csv": "csv",
-    }
-    return os.path.join(OUTPUT_DIR, f"merged.{extensions[file_type]}")
+    return os.path.join(OUTPUT_DIR, f"merged.{OUTPUT_EXTS[file_type]}")
+
+
+def convert_folder():
+    from converter import CONVERSIONS, convert, ext_of
+    target = input("Convert input files to which format? (e.g. pdf, mp3, xlsx): ").strip().lower().lstrip(".")
+    files = sorted(f for f in glob.glob(os.path.join(INPUT_DIR, "*")) if target in CONVERSIONS.get(ext_of(f), []))
+    if not files:
+        print(f"\n  ✗ No files in the input folder can be converted to .{target}.")
+        return
+    for f in files:
+        try:
+            out = convert(f, target, OUTPUT_DIR)
+            print(f"  ✓ {os.path.basename(f)} → {os.path.basename(out)}")
+        except Exception as e:
+            print(f"  ✗ {os.path.basename(f)}: {e}")
 
 
 def main():
@@ -157,11 +177,15 @@ def main():
 
     while True:
         print()
-        choice = input("Enter file type to merge (or 'quit' to exit): ").strip().lower()
+        choice = input("Enter file type to merge, 'convert', or 'quit': ").strip().lower()
 
         if choice in ("quit", "exit", "q"):
             print("Goodbye!")
             sys.exit(0)
+
+        if choice == "convert":
+            convert_folder()
+            continue
 
         if choice not in SUPPORTED_TYPES:
             print(f"\n  ✗ '{choice}' is not a supported type. Please try again.")
